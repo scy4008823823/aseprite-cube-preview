@@ -33,7 +33,7 @@ function dialog:modify(options)
 end
 
 local function build_dialog(options)
-    assert(options.title == "Cube Preview v1.0.0")
+    assert(options.title == "Cube Preview v1.0.1")
     dialog.close = options.onclose
     return dialog
 end
@@ -47,6 +47,16 @@ local environment = setmetatable({ Dialog = build_dialog, Timer = build_timer },
 local preview = assert(loadfile("ui/preview.lua", "t", environment))()
 local uv = dofile("core/uv.lua")
 local renderer = dofile("core/renderer.lua")
+local current_view
+for _, mapping_name in ipairs({ "build_mapping", "build_smooth_mapping" }) do
+    local build_mapping = renderer[mapping_name]
+    renderer[mapping_name] = function(view, ...)
+        current_view = view
+
+        return build_mapping(view, ...)
+    end
+end
+
 local render_image = renderer.render_image
 local renders, last_color, smooth_preview, render_size = 0, nil, false, 0
 renderer.render_image = function(mapping, texture, output)
@@ -61,7 +71,7 @@ local sprite = Sprite(64, 48)
 local bindings = {}
 local preferences = { layout = "十字展开" }
 local catalog = dofile("ui/languages.lua")
-preview.open_dialog(uv, renderer, preferences, bindings, function() end, "1.0.0", catalog)
+preview.open_dialog(uv, renderer, preferences, bindings, function() end, "1.0.1", catalog)
 assert(dialog.data.language == "English")
 assert(dialog.data.layout == "Cross")
 tick_timer()
@@ -111,12 +121,47 @@ local function select_style(style)
     tick_timer()
 end
 
+for _, button in ipairs({ MouseButton.LEFT, MouseButton.MIDDLE }) do
+    controls.cube.onmousedown{ button = button, x = 40, y = 40 }
+    controls.cube.onmousemove{ x = 62, y = 51 }
+    controls.cube.onmouseup()
+end
+
+for tick = 1, 6 do
+    tick_timer()
+end
+
+local function capture_camera()
+    return { current_view.yaw, current_view.pitch, current_view.zoom, current_view.pan_x, current_view.pan_y }
+end
+
+local camera = capture_camera()
+assert(camera[3] ~= 1 and camera[4] ~= 0 and camera[5] ~= 0)
+
+local function verify_camera()
+    for index, value in ipairs(capture_camera()) do
+        assert(value == camera[index], "Style changed camera parameter " .. index)
+    end
+end
+
 select_style("Classic Pixel")
+verify_camera()
 assert(render_size == 192 and not smooth_preview)
 select_style("Game Perspective")
+verify_camera()
 assert(dialog.data.shading and not dialog.data.wireframe and render_size == 242)
 select_style("Smooth")
+verify_camera()
 assert(smooth_preview and not dialog.data.shading)
+controls.reset.onclick()
+tick_timer()
+assert(current_view.zoom == 1 and current_view.pan_x == 0 and current_view.pan_y == 0)
+assert(current_view.yaw == math.rad(38) and current_view.pitch == math.rad(28))
+select_style("Game Perspective")
+controls.cube.ondblclick()
+tick_timer()
+assert(current_view.zoom == 0.88 and current_view.yaw == math.rad(28) and current_view.pitch == math.rad(21))
+print("PASS style changes preserve camera and manual resets restore style defaults")
 dialog:close()
 sprite:close()
 print("PASS brush, undo, redo, idle, custom UV binding")

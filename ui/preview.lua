@@ -1,13 +1,19 @@
 local preview = {}
 local default_size = 242
 
+local function apply_render_style(view, style)
+    view.game = style == "Game Perspective"
+    view.classic = style == "Classic Pixel"
+end
+
 local function build_view(style)
-    local game = style == "Game Perspective"
-    return {
-        game = game, classic = style == "Classic Pixel",
-        yaw = math.rad(game and 28 or 38), pitch = math.rad(game and 21 or 28),
-        zoom = game and 0.88 or 1, pan_x = 0, pan_y = 0
-    }
+    local view = { pan_x = 0, pan_y = 0 }
+    apply_render_style(view, style)
+    view.yaw = math.rad(view.game and 28 or 38)
+    view.pitch = math.rad(view.game and 21 or 28)
+    view.zoom = view.game and 0.88 or 1
+
+    return view
 end
 
 local function build_background()
@@ -441,7 +447,9 @@ function preview.open_dialog(uv, renderer, preferences, custom_by_sprite, on_clo
         local shading, wireframe = get_display_options()
         dialog:modify{ id = "shading", selected = shading }
         dialog:modify{ id = "wireframe", selected = wireframe }
-        reset_view()
+        apply_render_style(view, style)
+        view.shading = shading
+        mapping = nil
     end
 
     local function on_language_change()

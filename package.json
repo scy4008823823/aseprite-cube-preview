@@ -2,7 +2,7 @@
   "name": "cube-preview",
   "displayName": "Cube Preview",
   "description": "Live six-face texture preview for Aseprite",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "author": { "name": "StoneWound" },
   "license": "MIT",
   "categories": ["Scripts"],

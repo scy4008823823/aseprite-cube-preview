@@ -67,7 +67,7 @@ Slices contain the visible layers of the current frame at their original pixel d
 - Left-drag to rotate, middle-drag to pan and scroll to zoom. Double-click or click **Reset View** to restore the camera.
 - Use **Auto Rotate** to inspect every side and **Wireframe** to check seams. Disable **Shading** to see original colors.
 - Turn off **Checkerboard** to use **Background**. A transparent color reveals the window surface.
-- Choose **Smooth** for antialiased edges, **Classic Pixel** for crisp stepped edges or **Game Perspective** for perspective and directional shading. Changing styles resets the view. Smooth and Game Perspective restore full detail when motion stops.
+- Choose **Smooth** for antialiased edges, **Classic Pixel** for crisp stepped edges or **Game Perspective** for perspective and directional shading. Switching styles preserves rotation, pan and zoom. Smooth and Game Perspective restore full detail when motion stops.
 
 **Game Perspective** uses fixed brightness per face. Weather, nearby blocks and ambient light can change how the texture looks in-game.
 
