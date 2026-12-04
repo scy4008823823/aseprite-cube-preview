@@ -1,0 +1,9 @@
+{
+  "name": "cube-preview",
+  "displayName": "Cube Preview",
+  "description": "Live six-face texture preview for Aseprite",
+  "version": "1.5.0",
+  "author": { "name": "Cube Preview" },
+  "categories": ["Scripts"],
+  "contributes": { "scripts": [{ "path": "./extension.lua" }] }
+}
