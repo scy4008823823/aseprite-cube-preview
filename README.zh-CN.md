@@ -10,9 +10,16 @@
 
 [下载 CubePreview.aseprite-extension](https://github.com/scy4008823823/aseprite-cube-preview/releases/latest/download/CubePreview.aseprite-extension) · [MIT 许可证](LICENSE)
 
+![绘制贴图、旋转方块和切换语言的演示](usage.gif)
+
+<details>
+<summary>更多演示 · 方块旋转、风格切换和完整视频</summary>
+
 [![在十字展开贴图旁旋转方块并切换预览风格](media/cube-preview.gif)](media/cube-preview.mp4?raw=true)
 
-[完整操作演示（MP4，36 秒）](media/cube-preview.mp4?raw=true) · [绘制与实时更新（GIF）](usage.gif)
+[完整操作演示（MP4，36 秒）](media/cube-preview.mp4?raw=true)
+
+</details>
 
 ## 安装与使用
 

@@ -10,9 +10,16 @@ The interface supports English and Simplified Chinese. [Add another language](de
 
 [Download CubePreview.aseprite-extension](https://github.com/scy4008823823/aseprite-cube-preview/releases/latest/download/CubePreview.aseprite-extension) · [MIT License](LICENSE)
 
+![Drawing a texture, rotating the cube and switching languages](usage.gif)
+
+<details>
+<summary>More demos · Rotation, preview styles and full video</summary>
+
 [![Rotating a cube beside its cross layout and switching preview styles](media/cube-preview.gif)](media/cube-preview.mp4?raw=true)
 
-[Full demo (MP4, 36 seconds)](media/cube-preview.mp4?raw=true) · [Drawing and live updates (GIF)](usage.gif)
+[Full demo (MP4, 36 seconds)](media/cube-preview.mp4?raw=true)
+
+</details>
 
 ## Get started
 
