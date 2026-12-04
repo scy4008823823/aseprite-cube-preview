@@ -109,7 +109,7 @@ local function draw_layout(context, uv, layout, faces, sprite, highlighted, loca
     return guide_bounds
 end
 
-function preview.open_dialog(uv, renderer, preferences, custom_by_sprite, on_close, version, catalog)
+function preview.open_dialog(uv, renderer, preferences, custom_by_sprite, on_close, version, catalog, exporter)
     local locale = catalog.get_locale(preferences.language) or catalog.get_locale("en")
     local face_index, translating = 1, false
     local is_error, show_binding = false, false
@@ -454,7 +454,7 @@ function preview.open_dialog(uv, renderer, preferences, custom_by_sprite, on_clo
         locale = selected
         preferences.language = locale.code
         translating = true
-        for _, widget_id in ipairs({ "wireframe", "reset", "checker", "bind", "unbind" }) do
+        for _, widget_id in ipairs({ "wireframe", "reset", "checker", "bind", "unbind", "export" }) do
             dialog:modify{ id = widget_id, text = locale[widget_id] }
         end
 
@@ -468,13 +468,13 @@ function preview.open_dialog(uv, renderer, preferences, custom_by_sprite, on_clo
         dialog:repaint()
     end
 
-    local function add_margin()
-        dialog:canvas{ width = 3, height = 1, hexpand = false, vexpand = false }
+    local function add_margin(width)
+        dialog:canvas{ width = width or 3, height = 1, hexpand = false, vexpand = false }
     end
 
-    local function begin_row()
+    local function begin_row(left_margin)
         dialog:newrow()
-        add_margin()
+        add_margin(left_margin)
         dialog:samerow()
     end
 
@@ -569,6 +569,19 @@ function preview.open_dialog(uv, renderer, preferences, custom_by_sprite, on_clo
     dialog:color{ id = "background",
         color = Color(preferences.background or app.pixelColor.rgba(52, 55, 63, 255)),
         onchange = sync_display_options }
+    finish_row()
+    dialog:newrow()
+    dialog:canvas{ width = 1, height = 2, vexpand = false }
+    -- Compensate for the inset on the rounded button border.
+    begin_row(2)
+    dialog:button{ id = "export", text = locale.export, onclick = function()
+        if not app.sprite or not app.frame then
+            app.alert(locale.open)
+            return
+        end
+
+        exporter.show_dialog(uv, layout, custom_by_sprite[app.sprite.id] or {}, locale, preferences)
+    end }
     finish_row()
     dialog:newrow()
     dialog:canvas{ width = 1, height = 4, vexpand = false }

@@ -33,7 +33,7 @@ function dialog:modify(options)
 end
 
 local function build_dialog(options)
-    assert(options.title == "Cube Preview v1.5.0")
+    assert(options.title == "Cube Preview v1.0.0")
     dialog.close = options.onclose
     return dialog
 end
@@ -61,7 +61,7 @@ local sprite = Sprite(64, 48)
 local bindings = {}
 local preferences = { layout = "十字展开" }
 local catalog = dofile("ui/languages.lua")
-preview.open_dialog(uv, renderer, preferences, bindings, function() end, "1.5.0", catalog)
+preview.open_dialog(uv, renderer, preferences, bindings, function() end, "1.0.0", catalog)
 assert(dialog.data.language == "English")
 assert(dialog.data.layout == "Cross")
 tick_timer()
