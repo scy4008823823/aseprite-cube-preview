@@ -1,7 +1,7 @@
 local exporter = {}
 
 -- Same order as uv.faces. Front is north, right is east.
-local suffixes = {
+exporter.suffixes = {
     minecraft_style = { "north", "east", "south", "west", "up", "down" },
     relative = { "front", "right", "back", "left", "up", "down" }
 }
@@ -36,7 +36,7 @@ local function build_plan(filename, scheme, source_path, locale)
 
     local plan = { folder = folder, conflicts = {} }
     local token = ".cube-" .. math.random(10000000, 99999999)
-    for face_index, suffix in ipairs(suffixes[scheme]) do
+    for face_index, suffix in ipairs(exporter.suffixes[scheme]) do
         local name = title .. "_" .. suffix .. ".png"
         local path = app.fs.joinPath(folder, name)
 
@@ -63,9 +63,12 @@ local function build_plan(filename, scheme, source_path, locale)
     return plan
 end
 
-local function commit_slices(plan, texture, faces)
+local function commit_slices(plan, texture, faces, reverse_ew)
     for index, entry in ipairs(plan) do
         local slice = Image(texture, faces[index])
+        if reverse_ew and (index == 2 or index == 4) then
+            slice:flip(FlipType.HORIZONTAL)
+        end
         assert(slice:saveAs(entry.staged), entry.path)
     end
 
@@ -99,7 +102,7 @@ local function clean_entry(entry, committed)
     end
 end
 
-function exporter.export_slices(texture, faces, filename, scheme, source_path, locale)
+function exporter.export_slices(texture, faces, filename, scheme, source_path, locale, reverse_ew)
     local plan, message = build_plan(filename, scheme, source_path, locale)
 
     if not plan then
@@ -115,7 +118,8 @@ function exporter.export_slices(texture, faces, filename, scheme, source_path, l
         end
     end
 
-    local committed, failure = pcall(commit_slices, plan, texture, faces)
+    local flip_sides = scheme == "minecraft_style" and reverse_ew ~= false
+    local committed, failure = pcall(commit_slices, plan, texture, faces, flip_sides)
     local cleaned = true
     for _, entry in ipairs(plan) do
         local restored = pcall(clean_entry, entry, committed)
@@ -156,12 +160,13 @@ function exporter.show_dialog(uv, layout, custom_faces, locale, preferences)
     local pairs_by_axis = { { 1, 3 }, { 4, 2 }, { 5, 6 } }
 
     local function build_suffix_pair(pair)
-        local names = suffixes[scheme]
+        local names = exporter.suffixes[scheme]
         return "_" .. names[pair[1]] .. "  /  _" .. names[pair[2]]
     end
 
     local function on_scheme_change()
         scheme = dialog.data.scheme == locale.relative and "relative" or "minecraft_style"
+        dialog:modify{ id = "reverse_ew", enabled = scheme == "minecraft_style" }
         for axis, pair in ipairs(pairs_by_axis) do
             dialog:modify{ id = "suffix_" .. axis, text = build_suffix_pair(pair) }
         end
@@ -171,6 +176,8 @@ function exporter.show_dialog(uv, layout, custom_faces, locale, preferences)
         save = true, entry = true, filename = build_default_path(sprite, preferences), filetypes = { "png" } }
     dialog:combobox{ id = "scheme", label = locale.scheme, options = { "minecraft_style", locale.relative },
         option = scheme == "relative" and locale.relative or "minecraft_style", onchange = on_scheme_change }
+    dialog:check{ id = "reverse_ew", text = locale.reverse_ew, selected = preferences.export_reverse_ew ~= false,
+        enabled = scheme == "minecraft_style" }
     for axis, pair in ipairs(pairs_by_axis) do
         dialog:label{ id = "suffix_" .. axis, text = build_suffix_pair(pair),
             label = locale.faces[pair[1]] .. " / " .. locale.faces[pair[2]] }
@@ -178,11 +185,13 @@ function exporter.show_dialog(uv, layout, custom_faces, locale, preferences)
 
     dialog:button{ text = locale.export, onclick = function()
         local settings = dialog.data
-        local saved, message = exporter.export_slices(texture, faces, settings.path, scheme, sprite.filename, locale)
+        local saved, message = exporter.export_slices(texture, faces, settings.path, scheme, sprite.filename, locale,
+            settings.reverse_ew)
 
         if saved then
             preferences.export_folder = app.fs.filePath(settings.path)
             preferences.export_scheme = scheme
+            preferences.export_reverse_ew = settings.reverse_ew
             dialog:close()
         end
 

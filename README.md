@@ -49,11 +49,21 @@ The lower left shows face size. A red message indicates the required grid when t
 
 In **Custom**, several faces can share one region. Rectangles stretch to fill a face. Gray faces are unbound or outside the canvas. Bindings last until you close the sprite.
 
+## Import slices
+
+Click **Import Slices** and pick any face PNG, such as `fire_generator_west.png`. The extension finds the other five files in the same folder using the base name and suffixes listed below. If you pick `_up` or `_down` and both sets are complete, choose which set to use.
+
+All six images must be squares of the same size. Import creates a new unsaved transparent sprite and switches the preview to Cross. 16 × 16 faces produce a 64 × 48 canvas, and 32 × 32 faces produce 128 × 96. The default is a single merged layer. Select **One layer per face** for six layers named by direction. Source files stay unchanged.
+
+Import remembers **Flip East/West Horizontally** separately. It defaults to on and applies only to `minecraft_style`. To restore an exported atlas, use the same flip setting for import and export.
+
 ## Export slices
 
 Click **Export Slices** at the bottom. Use **…** to choose a folder and enter a base filename such as `machine.png`. Select a suffix scheme and click **Export Slices** again. The six files use the base name plus a suffix, for example `machine_north.png`. The extension remembers the folder and scheme.
 
-If Aseprite asks for file access, check the destination and allow the extension to write the slices. The `minecraft_style` scheme treats the front as north and the right as east. Rotating the preview does not change the filenames.
+If Aseprite asks for file access, check the destination and allow the extension to write the slices.
+
+The preview and export dialogs remember **Flip East/West Horizontally** independently. Both default to on. Each mirrors the east and west textures horizontally, keeping the left face mapped to `_west` and the right face to `_east`. Export applies this option only to `minecraft_style`. Both read the original canvas, so the PNGs are flipped only once even when both switches are on.
 
 | Scheme | Front | Back | Left | Right | Top | Bottom |
 | --- | --- | --- | --- | --- | --- | --- |

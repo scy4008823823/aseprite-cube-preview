@@ -15,6 +15,7 @@ function init(plugin)
     local preview = import_module("ui/preview.lua")
     local catalog = import_module("ui/languages.lua")
     local exporter = import_module("core/export.lua")
+    local importer = import_module("core/import.lua")
 
     plugin:newCommand{
         id = "SixFaceCubePreview",
@@ -27,7 +28,7 @@ function init(plugin)
 
             preview_dialog = preview.open_dialog(uv, renderer, plugin.preferences, custom_by_sprite, function()
                 preview_dialog = nil
-            end, plugin.version, catalog, exporter)
+            end, plugin.version, catalog, exporter, importer)
         end
     }
 end

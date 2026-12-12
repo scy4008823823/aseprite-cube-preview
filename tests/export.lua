@@ -10,9 +10,9 @@ for index, face in ipairs(faces) do
     atlas:drawPixel(face.x + 15, face.y + 15, app.pixelColor.rgba(255, index, 0, 255))
 end
 
-local function verify_slices(scheme, names)
+local function verify_slices(scheme, names, reverse_ew)
     local base = prefix .. "-" .. scheme
-    local success, message = exporter.export_slices(atlas, faces, base .. ".png", scheme, "", locale)
+    local success, message = exporter.export_slices(atlas, faces, base .. ".png", scheme, "", locale, reverse_ew)
     assert(success, message)
     assert(not app.fs.isFile(base .. ".png"))
 
@@ -20,18 +20,20 @@ local function verify_slices(scheme, names)
         local path = base .. "_" .. suffix .. ".png"
         local image = Image{ fromFile = path }
         assert(image.width == 16 and image.height == 16)
-        assert(image:getPixel(0, 0) == app.pixelColor.rgba(index, 25, 200, 150))
-        assert(image:getPixel(15, 15) == app.pixelColor.rgba(255, index, 0, 255))
+        local flipped = (suffix == "east" or suffix == "west") and reverse_ew ~= false
+        assert(image:getPixel(flipped and 15 or 0, 0) == app.pixelColor.rgba(index, 25, 200, 150))
+        assert(image:getPixel(flipped and 0 or 15, 15) == app.pixelColor.rgba(255, index, 0, 255))
         assert(app.pixelColor.rgbaA(image:getPixel(1, 1)) == 0)
         assert(os.remove(path))
     end
 end
 
 verify_slices("minecraft_style", { "north", "east", "south", "west", "up", "down" })
+verify_slices("minecraft_style", { "north", "east", "south", "west", "up", "down" }, false)
 verify_slices("relative", { "front", "right", "back", "left", "up", "down" })
 local ok, message = exporter.export_slices(atlas, faces, prefix, "relative", prefix .. "_left.png", locale)
 assert(not ok and message == locale.source)
-print("PASS 12 PNGs, orientation, transparency and source protection")
+print("PASS 18 PNGs, orientation, transparency and source protection")
 
 local choice = 1
 local fail_at_install = false

@@ -115,12 +115,13 @@ local function draw_layout(context, uv, layout, faces, sprite, highlighted, loca
     return guide_bounds
 end
 
-function preview.open_dialog(uv, renderer, preferences, custom_by_sprite, on_close, version, catalog, exporter)
+function preview.open_dialog(uv, renderer, preferences, custom_by_sprite, on_close, version, catalog, exporter, importer)
     local locale = catalog.get_locale(preferences.language) or catalog.get_locale("en")
     local face_index, translating = 1, false
     local is_error, show_binding = false, false
     local style = legacy_names[preferences.style] or preferences.style or "Smooth"
     local view = build_view(style)
+    view.reverse_ew = preferences.preview_reverse_ew ~= false
     local checker = build_background()
     local output
     local sprite, sprite_id, sprite_listener, site_listener, timer
@@ -323,6 +324,7 @@ function preview.open_dialog(uv, renderer, preferences, custom_by_sprite, on_clo
 
     local function reset_view()
         view = build_view(style)
+        view.reverse_ew = dialog.data.reverse_ew
         view.shading = dialog.data.shading
         mapping = nil
     end
@@ -462,7 +464,7 @@ function preview.open_dialog(uv, renderer, preferences, custom_by_sprite, on_clo
         locale = selected
         preferences.language = locale.code
         translating = true
-        for _, widget_id in ipairs({ "wireframe", "reset", "checker", "bind", "unbind", "export" }) do
+        for _, widget_id in ipairs({ "wireframe", "reset", "checker", "bind", "unbind", "import", "export" }) do
             dialog:modify{ id = widget_id, text = locale[widget_id] }
         end
 
@@ -491,9 +493,9 @@ function preview.open_dialog(uv, renderer, preferences, custom_by_sprite, on_clo
         add_margin()
     end
 
-    local function add_caption(widget_id, on_click)
+    local function add_caption(widget_id, on_click, width)
         dialog:canvas{
-            width = 64, height = 14, hexpand = false, vexpand = false,
+            width = width or 64, height = 14, hexpand = false, vexpand = false,
             onmousedown = on_click,
             onpaint = function(args)
                 local context = args.context
@@ -513,7 +515,7 @@ function preview.open_dialog(uv, renderer, preferences, custom_by_sprite, on_clo
 
     -- Native checkboxes size themselves to their text. A fixed caption
     -- column keeps the next checkbox at the same x in both languages.
-    local function begin_toggle_row(widget_id, selected, callback)
+    local function begin_toggle_row(widget_id, selected, callback, caption_width)
         begin_row()
         dialog:check{ id = widget_id, text = "", selected = selected, hexpand = false, onclick = callback }
         dialog:samerow()
@@ -522,7 +524,7 @@ function preview.open_dialog(uv, renderer, preferences, custom_by_sprite, on_clo
                 dialog:modify{ id = widget_id, selected = not dialog.data[widget_id] }
                 callback()
             end
-        end)
+        end, caption_width)
     end
 
     local initial_wireframe
@@ -549,6 +551,13 @@ function preview.open_dialog(uv, renderer, preferences, custom_by_sprite, on_clo
     begin_toggle_row("shading", view.shading, sync_display_options)
     dialog:check{ id = "checker", text = locale.checker, selected = preferences.checker ~= false,
         onclick = sync_display_options }
+    finish_row()
+
+    begin_toggle_row("reverse_ew", view.reverse_ew, function()
+        view.reverse_ew = dialog.data.reverse_ew
+        preferences.preview_reverse_ew = view.reverse_ew
+        mapping = nil
+    end, 180)
     finish_row()
 
     begin_field("style")
@@ -582,6 +591,14 @@ function preview.open_dialog(uv, renderer, preferences, custom_by_sprite, on_clo
     dialog:canvas{ width = 1, height = 2, vexpand = false }
     -- Compensate for the inset on the rounded button border.
     begin_row(2)
+    dialog:button{ id = "import", text = locale.import, onclick = function()
+        if importer.show_dialog(uv, exporter.suffixes, locale, preferences) then
+            dialog:modify{ id = "layout", option = locale.layouts[1] }
+            on_layout_change()
+            sync_active_sprite()
+        end
+    end }
+    dialog:samerow()
     dialog:button{ id = "export", text = locale.export, onclick = function()
         if not app.sprite or not app.frame then
             app.alert(locale.open)

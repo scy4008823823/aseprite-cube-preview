@@ -29,6 +29,24 @@ for face_index, angle in ipairs(angles) do
     view.game = false
 end
 
+view.reverse_ew = true
+for index = 1, 6 do
+    local flip = index == 2 or index == 4
+    view.yaw, view.pitch = math.rad(angles[index][1]), math.rad(angles[index][2])
+    for _, build in ipairs({ renderer.build_mapping, renderer.build_smooth_mapping }) do
+        renderer.render_image(build(view, size, faces, texture.rowStride), texture, output)
+        assert(output:getPixel(50, 50) == app.pixelColor.rgba(index, flip and 15 or 0, 0, 255))
+        assert(output:getPixel(141, 141) == app.pixelColor.rgba(index, flip and 0 or 15, 15, 255))
+    end
+    view.game = true
+    renderer.render_image(renderer.build_mapping(view, size, faces, texture.rowStride), texture, output)
+    assert(output:getPixel(41, 41) == app.pixelColor.rgba(index, flip and 15 or 0, 0, 255))
+    assert(output:getPixel(150, 150) == app.pixelColor.rgba(index, flip and 0 or 15, 15, 255))
+    view.game = false
+end
+view.reverse_ew = false
+print("PASS east/west horizontal flip without swapping")
+
 local strips = uv.build_faces("Top / Side / Bottom", 48, 16)
 assert(strips[5].x == 0 and strips[1].x == 16 and strips[6].x == 32)
 assert(uv.build_faces("Repeat", 16, 16)[6].x == 0)

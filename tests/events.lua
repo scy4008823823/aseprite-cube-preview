@@ -1,9 +1,13 @@
 -- Batch mode has no windows. Substitute only the widgets and timer,
 -- leaving the real editor documents, compositing and event listeners active.
 local controls = {}
+local captions = {}
 local tick_timer
 local dialog = { data = {} }
 local function register_control(_, options)
+    if options.onpaint and options.onmousedown and not options.id then
+        table.insert(captions, options)
+    end
     if options.id then
         controls[options.id] = options
         dialog.data[options.id] = options.option or options.selected or options.color
@@ -33,7 +37,7 @@ function dialog:modify(options)
 end
 
 local function build_dialog(options)
-    assert(options.title == "Cube Preview v1.0.1")
+    assert(options.title == "Cube Preview v1.2.1")
     dialog.close = options.onclose
     return dialog
 end
@@ -71,13 +75,23 @@ local sprite = Sprite(64, 48)
 local bindings = {}
 local preferences = { layout = "十字展开" }
 local catalog = dofile("ui/languages.lua")
-preview.open_dialog(uv, renderer, preferences, bindings, function() end, "1.0.1", catalog)
+local importer = { show_dialog = function() return Sprite(64, 48) end }
+preview.open_dialog(uv, renderer, preferences, bindings, function() end, "1.2.1", catalog, {}, importer)
 assert(dialog.data.language == "English")
 assert(dialog.data.layout == "Cross")
 tick_timer()
 tick_timer()
 assert(renders == 1 and last_color == 0)
 assert(smooth_preview)
+assert(dialog.data.reverse_ew and current_view.reverse_ew)
+captions[3].onmousedown{ button = MouseButton.LEFT }
+tick_timer()
+assert(renders == 2 and not current_view.reverse_ew)
+assert(preferences.preview_reverse_ew == false and preferences.export_reverse_ew == nil)
+dialog.data.reverse_ew = true
+controls.reverse_ew.onclick()
+tick_timer()
+assert(current_view.reverse_ew)
 controls.cube.onwheel{ deltaY = 1 }
 tick_timer()
 assert(not smooth_preview)
@@ -105,6 +119,10 @@ dialog.data.language = "简体中文"
 controls.language.onchange()
 tick_timer()
 assert(preferences.language == "zh-CN" and dialog.data.layout == "自定义")
+local context = { height = 14, measureText = function() return { height = 10 } end }
+function context:fillText(text, x) assert(text == "反向东西面" and x == 0) end
+captions[3].onpaint{ context = context }
+assert(controls.import.text == "切片导入")
 assert(dialog.data.face == "前" and dialog.data.style == "平滑")
 controls.unbind.onclick()
 assert(not bindings[sprite.id]["Front"])
@@ -155,6 +173,7 @@ verify_camera()
 assert(smooth_preview and not dialog.data.shading)
 controls.reset.onclick()
 tick_timer()
+assert(current_view.reverse_ew)
 assert(current_view.zoom == 1 and current_view.pan_x == 0 and current_view.pan_y == 0)
 assert(current_view.yaw == math.rad(38) and current_view.pitch == math.rad(28))
 select_style("Game Perspective")
@@ -162,6 +181,10 @@ controls.cube.ondblclick()
 tick_timer()
 assert(current_view.zoom == 0.88 and current_view.yaw == math.rad(28) and current_view.pitch == math.rad(21))
 print("PASS style changes preserve camera and manual resets restore style defaults")
+controls.import.onclick()
+tick_timer()
+assert(app.sprite.id ~= sprite.id and preferences.layout == "Cross" and dialog.data.layout == "Cross")
+app.sprite:close()
 dialog:close()
 sprite:close()
 print("PASS brush, undo, redo, idle, custom UV binding")

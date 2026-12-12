@@ -32,7 +32,7 @@ end
 
 -- Orthographic UV coordinates vary linearly across a pixel. Only pixels
 -- touching a texel or face boundary need the full subpixel grid.
-local function build_sampler(mapping, width, height, stride, start_byte, du, dv, row_u, row_v)
+local function build_sampler(mapping, width, height, stride, start_byte, pixel_step, du, dv, row_u, row_v)
     local grid = mapping.grid
     local radius = (grid - 1) / (2 * grid)
     local margin_u = radius * (math.abs(du) + math.abs(row_u))
@@ -56,7 +56,7 @@ local function build_sampler(mapping, width, height, stride, start_byte, du, dv,
 
         if col >= 0 and row >= 0 and col < width and row < height
             and u + margin_u < col + 1 and v + margin_v < row + 1 then
-            offsets[screen_index] = start_byte + row * stride + col * 4
+            offsets[screen_index] = start_byte + row * stride + col * pixel_step
             return
         end
 
@@ -72,14 +72,14 @@ local function build_sampler(mapping, width, height, stride, start_byte, du, dv,
 
                 col = math.min(width - 1, math.max(0, floor(x)))
                 row = math.min(height - 1, math.max(0, floor(y)))
-                samples[sample_index] = start_byte + row * stride + col * 4
+                samples[sample_index] = start_byte + row * stride + col * pixel_step
             end
         end
     end
 end
 
 -- Invert each projected face once. Cache source byte offsets by screen pixel.
-local function map_face(mapping, rect, stride, origin, right, bottom, opposite, brightness)
+local function map_face(mapping, rect, stride, origin, right, bottom, opposite, brightness, mirror)
     local ux, uy = right.x - origin.x, right.y - origin.y
     local vx, vy = bottom.x - origin.x, bottom.y - origin.y
     local determinant = ux * vy - uy * vx
@@ -93,6 +93,11 @@ local function map_face(mapping, rect, stride, origin, right, bottom, opposite, 
     local width, height = rect.width, rect.height
     -- The two low bits identify the visible face for per-face shading.
     local start_byte = rect.y * stride + rect.x * 4 + #mapping.layers
+    -- Read mirrored rows from the right edge, keeping the face and its lighting intact.
+    local pixel_step = mirror and -4 or 4
+    if mirror then
+        start_byte = start_byte + (width - 1) * 4
+    end
     local floor, min, max = math.floor, math.min, math.max
     -- Interpolate u/w, v/w and 1/w across the projected plane.
     local w0, w1, w2 = origin.inverse_depth, right.inverse_depth, bottom.inverse_depth
@@ -101,7 +106,7 @@ local function map_face(mapping, rect, stride, origin, right, bottom, opposite, 
     local sample_pixel
 
     if mapping.grid then
-        sample_pixel = build_sampler(mapping, width, height, stride, start_byte,
+        sample_pixel = build_sampler(mapping, width, height, stride, start_byte, pixel_step,
             du * width, dv * height, -vx * width / determinant, ux * height / determinant)
     end
 
@@ -118,7 +123,7 @@ local function map_face(mapping, rect, stride, origin, right, bottom, opposite, 
             elseif depth > 0 and u >= -1e-9 and u <= depth + 1e-9 and v >= -1e-9 and v <= depth + 1e-9 then
                 local source_x = max(0, min(width - 1, floor(u * width / depth)))
                 local source_y = max(0, min(height - 1, floor(v * height / depth)))
-                offsets[screen_index] = start_byte + source_y * stride + source_x * 4
+                offsets[screen_index] = start_byte + source_y * stride + source_x * pixel_step
             end
 
             u, v, depth = u + u_step, v + v_step, depth + depth_step
@@ -143,7 +148,8 @@ function renderer.build_mapping(view, size, faces, stride, grid)
             local light = view.game and game_light[face_index] or (0.58 + 0.42 * facing)
             local brightness = view.shading and light or 1
             map_face(mapping, rect or Rectangle(0, 0, 1, 1), stride,
-                corners[axes[1]], corners[axes[2]], corners[axes[3]], corners[axes[6]], brightness)
+                corners[axes[1]], corners[axes[2]], corners[axes[3]], corners[axes[6]], brightness,
+                view.reverse_ew and (face_index == 2 or face_index == 4))
             mapping.layers[#mapping.layers].assigned = rect ~= nil
         end
     end
